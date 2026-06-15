@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WORD BOOK</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <style>
+    :root, [data-theme="default"] {
+      --bg-main: #F5F3EE;
+      --bg-surface: #FAFAF7;
+      --bg-card: #ffffff;
+      --text-primary: #1a1a1a;
+      --text-secondary: #555555;
+      --text-tertiary: #999999;
+      --border-main: #EAE8E2;
+      --border-card: #F0EEE8;
+      --border-input: #E0DDD7;
+      --btn-default-bg: #F0EDE6;
+      --btn-primary-bg: #1a1a1a;
+      --btn-primary-text: #ffffff;
+      --btn-disabled-bg: #D5D2CC;
+      --modal-overlay: rgba(30,28,24,0.35);
+      --shadow-card: rgba(0,0,0,0.04);
+      --shadow-hover: rgba(0,0,0,0.1);
+      --fav-bg: #FFF3D4;
+      --fav-text: #B8860B;
+      --del-bg: #FFF5F5;
+      --del-border: #F0C5C5;
+      --del-text: #C0392B;
+
+      --tag-bg-0: #EEF2FF; --tag-txt-0: #4F46E5;
+      --tag-bg-1: #F0FDF4; --tag-txt-1: #15803D;
+      --tag-bg-2: #FFF7ED; --tag-txt-2: #C2410C;
+      --tag-bg-3: #FDF4FF; --tag-txt-3: #A21CAF;
+      --tag-bg-4: #F0F9FF; --tag-txt-4: #0369A1;
+      --tag-bg-5: #FFFBEB; --tag-txt-5: #B45309;
+    }
+
+    [data-theme="sakura"] {
+      --bg-main: #FFF5F7;
+      --bg-surface: #FFFAFB;
+      --border-main: #FCE4EC;
+      --border-card: #F8BBD0;
+      --border-input: #F48FB1;
+      --btn-default-bg: #FCE4EC;
+      --btn-primary-bg: #E91E63;
+      --fav-bg: #FFF0F5;
+      --fav-text: #E91E63;
+    }
+
+    [data-theme="ocean"] {
+      --bg-main: #F0F8FF;
+      --bg-surface: #F5FAFF;
+      --border-main: #E3F2FD;
+      --border-card: #BBDEFB;
+      --border-input: #90CAF9;
+      --btn-default-bg: #E3F2FD;
+      --btn-primary-bg: #1976D2;
+      --fav-bg: #E3F2FD;
+      --fav-text: #1976D2;
+    }
+
+    [data-theme="matcha"] {
+      --bg-main: #F1F8E9;
+      --bg-surface: #F9FBE7;
+      --border-main: #DCEDC8;
+      --border-card: #C5E1A5;
+      --border-input: #AED581;
+      --btn-default-bg: #F1F8E9;
+      --btn-primary-bg: #558B2F;
+      --fav-bg: #F1F8E9;
+      --fav-text: #558B2F;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg-main); color: var(--text-primary); font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif; transition: background 0.3s ease; }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-input); border-radius: 2px; }
+    .tag-filter-bar { scrollbar-width: none; }
+    .tag-filter-bar::-webkit-scrollbar { display: none; }
+    .card-grid-item { transition: transform 0.15s, box-shadow 0.15s; }
+    .card-grid-item:hover { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow-hover) !important; }
+    .list-item { transition: box-shadow 0.15s; }
+    .list-item:hover { box-shadow: 0 3px 10px var(--shadow-hover) !important; }
+    textarea, input { font-family: inherit; }
+    
+    .top-nav-btn {
+      background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px;
+      font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; transition: background 0.2s;
+    }
+    .top-nav-btn.active { background: var(--border-input); color: var(--text-primary); }
+    .top-nav-btn:not(.active) { color: var(--text-secondary); }
+    
+    .file-upload-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--btn-default-bg); color: var(--text-secondary); padding: 8px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; cursor: pointer; border: none; margin-bottom: 16px; transition: background 0.2s;
+    }
+
+    .settings-btn {
+      width: 100%; padding: 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 10px; transition: background 0.2s;
+    }
+    .settings-btn.export { background: var(--btn-default-bg); color: var(--text-primary); }
+    .settings-btn.import { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState, useMemo, useEffect, useRef, createElement: h } = React;
+
+// --- SVG Icons Components ---
+const IconStar = ({ filled, size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:filled?"currentColor":"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }));
+const IconHome = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" }), h("path", { d:"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }));
+const IconTag = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" }), h("circle", { cx:7.5, cy:7.5, r:0.5, fill:"currentColor" }));
+const IconSearch = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"m21 21-4.34-4.34" }), h("circle", { cx:11, cy:11, r:8 }));
+const IconImage = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("rect", { width:18, height:18, x:3, y:3, rx:2, ry:2 }), h("circle", { cx:9, cy:9, r:2 }), h("path", { d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" }));
+const IconTrash = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M10 11v6" }), h("path", { d:"M14 11v6" }), h("path", { d:"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }), h("path", { d:"M3 6h18" }), h("path", { d:"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }));
+const IconSettings = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" }), h("circle", { cx:12, cy:12, r:3 }));
+const IconPencil = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }), h("path", { d:"m15 5 4 4" }));
+const IconDownload = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }), h("polyline", { points:"7 10 12 15 17 10" }), h("line", { x1:12, x2:12, y1:15, y2:3 }));
+const IconUpload = ({ size=24 }) => h("svg", { width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round" }, h("path", { d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }), h("polyline", { points:"17 8 12 3 7 8" }), h("line", { x1:12, x2:12, y1:3, y2:15 }));
+// ----------------------------
+
+const SAMPLE_CARDS = [
+  { id:"1", title:"コテージコア", memo:"自然・田舎・手作り感を重視したライフスタイル美学。", tags:["デザイン","ライフスタイル"], image:null, favorite:true,  createdAt:new Date("2026-06-10T09:23:00"), updatedAt:new Date("2026-06-10T09:23:00") },
+  { id:"2", title:"デジタルミニマリズム", memo:"", tags:["アイデア","仕事"], image:null, favorite:false, createdAt:new Date("2026-06-11T14:05:00"), updatedAt:new Date("2026-06-11T14:05:00") }
+];
+
+const TAG_COLORS = [
+  { bg:"var(--tag-bg-0)", text:"var(--tag-txt-0)" },
+  { bg:"var(--tag-bg-1)", text:"var(--tag-txt-1)" },
+  { bg:"var(--tag-bg-2)", text:"var(--tag-txt-2)" },
+  { bg:"var(--tag-bg-3)", text:"var(--tag-txt-3)" },
+  { bg:"var(--tag-bg-4)", text:"var(--tag-txt-4)" },
+  { bg:"var(--tag-bg-5)", text:"var(--tag-txt-5)" },
+];
+
+function getTagColor(tag) {
+  let hash = 0;
+  for (let i = 0; i < tag.length; i++) hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+  return TAG_COLORS[Math.abs(hash) % TAG_COLORS.length];
+}
+
+function fmtDate(d) { return d.getFullYear() + "/" + String(d.getMonth()+1).padStart(2,"0") + "/" + String(d.getDate()).padStart(2,"0"); }
+function fmtDatetime(d) { return fmtDate(d) + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+
+function processImage(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 800; const MAX_HEIGHT = 800;
+      let width = img.width; let height = img.height;
+      if (width > height) {
+        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+      } else {
+        if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+      }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      callback(canvas.toDataURL('image/jpeg', 0.7));
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function Tag({ label, onRemove, small }) {
+  const c = getTagColor(label);
+  return h("span", {
+    style: { display:"inline-flex", alignItems:"center", gap:3, background:c.bg, color:c.text, borderRadius:99, padding:small?"2px 8px":"3px 10px", fontSize:small?11:12, fontWeight:600, letterSpacing:0.2, whiteSpace:"nowrap" }
+  },
+    "#" + label,
+    onRemove && h("button", { onClick:onRemove, style:{ background:"none", border:"none", cursor:"pointer", color:c.text, padding:0, lineHeight:1, fontSize:13, opacity:0.7 } }, "×")
+  );
+}
+
+function CardGrid({ cards, onSelect, onToggleFav, viewMode }) {
+  if (cards.length === 0) {
+    return h("div", { style:{ textAlign:"center", padding:"60px 20px", color:"var(--text-tertiary)" } },
+      h("div", { style:{ fontSize:40, marginBottom:12, color:"var(--border-input)" } }, h(IconTag, {size:40})),
+      h("div", { style:{ fontSize:14 } }, "カードがまだありません"),
+      h("div", { style:{ fontSize:12, marginTop:6 } }, "＋ボタンから追加してみましょう")
+    );
+  }
+
+  if (viewMode === "list") {
+    return h("div", { style:{ display:"flex", flexDirection:"column", gap:6 } },
+      cards.map(card =>
+        h("div", { key:card.id, className:"list-item", onClick:()=>onSelect(card.id), style:{ background:"var(--bg-card)", borderRadius:10, padding:"12px 14px", cursor:"pointer", display:"flex", alignItems:"center", gap:12, border:"1.5px solid var(--border-card)", boxShadow:"0 1px 3px var(--shadow-card)" } },
+          h("button", { onClick:e=>{ e.stopPropagation(); onToggleFav(card.id); }, style:{ background:"none", border:"none", cursor:"pointer", padding:0, flexShrink:0, display:"flex", color:card.favorite?"var(--fav-text)":"var(--text-tertiary)" } }, h(IconStar, {filled:card.favorite, size:20})),
+          card.image && h("img", { src:card.image, style:{ width:44, height:44, objectFit:"cover", borderRadius:8, flexShrink:0 } }),
+          h("div", { style:{ flex:1, minWidth:0 } },
+            h("div", { style:{ fontWeight:700, fontSize:14, color:"var(--text-primary)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" } }, card.title)
+          ),
+          h("div", { style:{ display:"flex", gap:4, flexShrink:0 } }, card.tags.slice(0,1).map(t => h(Tag, { key:t, label:t, small:true }))),
+          h("div", { style:{ fontSize:11, color:"var(--text-tertiary)", flexShrink:0 } }, fmtDate(card.createdAt))
+        )
+      )
+    );
+  }
+
+  return h("div", { style:{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(180px, 1fr))", gap:12 } },
+    cards.map(card =>
+      h("div", { key:card.id, className:"card-grid-item", onClick:()=>onSelect(card.id), style:{ background:"var(--bg-card)", border:"1.5px solid var(--border-card)", borderRadius:14, cursor:"pointer", display:"flex", flexDirection:"column", boxShadow:"0 1px 4px var(--shadow-card)", position:"relative", overflow:"hidden" } },
+        h("button", { onClick:e=>{ e.stopPropagation(); onToggleFav(card.id); }, style:{ position:"absolute", top:8, right:8, background:"rgba(255,255,255,0.8)", backdropFilter:"blur(4px)", borderRadius:"50%", width:32, height:32, border:"none", cursor:"pointer", padding:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"center", color:card.favorite?"var(--fav-text)":"var(--text-tertiary)", boxShadow:"0 2px 4px rgba(0,0,0,0.05)" } }, h(IconStar, {filled:card.favorite, size:18})),
+        card.image && h("img", { src:card.image, style:{ width:"100%", height:120, objectFit:"cover", borderBottom:"1px solid var(--border-card)" } }),
+        h("div", { style:{ padding:"12px 14px", flex:1, display:"flex", flexDirection:"column", gap:8 } },
+          h("div", { style:{ fontWeight:700, fontSize:15, color:"var(--text-primary)", lineHeight:1.4 } }, card.title),
+          card.memo && h("div", { style:{ fontSize:12, color:"var(--text-secondary)", lineHeight:1.5, overflow:"hidden", display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical" } }, card.memo),
+          h("div", { style:{ flex:1 } }),
+          h("div", { style:{ display:"flex", flexWrap:"wrap", gap:4 } }, card.tags.map(t => h(Tag, { key:t, label:t, small:true }))),
+          h("div", { style:{ fontSize:11, color:"var(--text-tertiary)" } }, fmtDate(card.createdAt))
+        )
+      )
+    )
+  );
+}
+
+function SettingsModal({ onClose, cards, setCards, theme, setTheme }) {
+  const fileInputRef = useRef();
+  
+  function handleExport() {
+    const dataStr = JSON.stringify(cards, null, 2);
+    const blob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `word_book_backup_${new Date().getTime()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleImport(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target.result);
+        if (Array.isArray(parsed)) {
+          const validated = parsed.map(c => ({
+            ...c,
+            createdAt: new Date(c.createdAt),
+            updatedAt: new Date(c.updatedAt)
+          }));
+          setCards(validated);
+          alert("データのインポートが完了しました！");
+          onClose();
+        } else {
+          alert("不正なデータ形式です。");
+        }
+      } catch (err) {
+        alert("ファイルの読み込みに失敗しました。");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  const themes = [
+    { id: "default", name: "モノトーン", color: "#1a1a1a", bg: "#F5F3EE" },
+    { id: "sakura", name: "サクラ", color: "#E91E63", bg: "#FFF5F7" },
+    { id: "ocean", name: "オーシャン", color: "#1976D2", bg: "#F0F8FF" },
+    { id: "matcha", name: "マッチャ", color: "#558B2F", bg: "#F1F8E9" }
+  ];
+
+  return h("div", {
+    onClick: e => e.target === e.currentTarget && onClose(),
+    style:{ position:"fixed", inset:0, background:"var(--modal-overlay)", display:"flex", alignItems:"flex-start", justifyContent:"center", zIndex:100, backdropFilter:"blur(3px)", paddingTop:"15vh", paddingLeft:16, paddingRight:16 }
+  },
+    h("div", { style:{ background:"var(--bg-surface)", borderRadius:"20px", width:"100%", maxWidth:400, padding:"24px 20px 32px", boxShadow:"0 8px 40px rgba(0,0,0,0.12)", animation:"slideUp 0.2s ease" } },
+      h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 } },
+        h("div", { style:{ fontWeight:700, fontSize:18, color:"var(--text-primary)", display:"flex", alignItems:"center", gap:8 } }, h(IconSettings, {size:20}), "設定"),
+        h("button", { onClick:onClose, style:{ background:"none", border:"none", fontSize:24, cursor:"pointer", color:"var(--text-tertiary)", padding:0, lineHeight:1 } }, "×")
+      ),
+      
+      // Theme settings
+      h("div", { style:{ marginBottom: 28 } },
+        h("div", { style:{ fontSize:13, fontWeight:700, color:"var(--text-secondary)", marginBottom:10 } }, "テーマカラー"),
+        h("div", { style:{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 } },
+          themes.map(t => 
+            h("button", { key:t.id, onClick:()=>setTheme(t.id), style:{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", borderRadius:12, border:theme===t.id?`2px solid ${t.color}`:"2px solid var(--border-input)", background:"var(--bg-card)", cursor:"pointer", transition:"all 0.2s" } },
+              h("div", { style:{ width:16, height:16, borderRadius:"50%", background:t.color, border:`2px solid ${t.bg}` } }),
+              h("span", { style:{ fontSize:13, fontWeight:600, color:"var(--text-primary)" } }, t.name)
+            )
+          )
+        )
+      ),
+
+      // Data settings
+      h("div", { style:{ marginBottom: 10 } },
+        h("div", { style:{ fontSize:13, fontWeight:700, color:"var(--text-secondary)", marginBottom:10 } }, "データのバックアップ"),
+        h("button", { onClick:handleExport, className:"settings-btn export" }, h(IconDownload, {size:18}), "データを書き出す (エクスポート)"),
+        h("input", { type:"file", accept:".json", ref:fileInputRef, style:{ display:"none" }, onChange:handleImport }),
+        h("button", { onClick:()=>fileInputRef.current.click(), className:"settings-btn import" }, h(IconUpload, {size:18}), "データを読み込む (インポート)")
+      ),
+      h("div", { style:{ fontSize:11, color:"var(--text-tertiary)", lineHeight:1.5 } }, "※インポートすると現在のデータは上書きされます。必要に応じて先にエクスポートを行ってください。")
+    )
+  );
+}
+
+function AddModal({ onClose, onSave, allTags }) {
+  const [title, setTitle] = useState("");
+  const [memo, setMemo] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState([]);
+  const [image, setImage] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const titleRef = useRef();
+  const fileInputRef = useRef();
+
+  useEffect(() => { setTimeout(() => titleRef.current && titleRef.current.focus(), 80); }, []);
+
+  const suggestions = allTags.filter(t => !tags.includes(t) && t.toLowerCase().includes(tagInput.toLowerCase()) && tagInput);
+
+  function addTag(t) {
+    const clean = t.replace(/^#/, "").trim();
+    if (clean && !tags.includes(clean)) setTags(prev => [...prev, clean]);
+    setTagInput("");
+  }
+
+  function handleTagKey(e) {
+    if (e.nativeEvent.isComposing) return; 
+    if ((e.key === "Enter" || e.key === " " || e.key === "　") && tagInput.trim()) { 
+      e.preventDefault(); addTag(tagInput); 
+    }
+    if (e.key === "Backspace" && !tagInput && tags.length) setTags(prev => prev.slice(0,-1));
+  }
+
+  function handleSave() {
+    if (!title.trim()) return;
+    setSaving(true);
+    const finalTags = [...tags];
+    const cleanTag = tagInput.replace(/^#/, "").trim();
+    if (cleanTag && !finalTags.includes(cleanTag)) finalTags.push(cleanTag);
+
+    setTimeout(() => { 
+      onSave({ title:title.trim(), memo:memo.trim(), tags: finalTags, image }); 
+      onClose(); 
+    }, 300);
+  }
+
+  return h("div", {
+    onClick: e => e.target === e.currentTarget && onClose(),
+    style:{ position:"fixed", inset:0, background:"var(--modal-overlay)", display:"flex", alignItems:"flex-start", justifyContent:"center", zIndex:100, backdropFilter:"blur(3px)", paddingTop:"8vh", paddingLeft:16, paddingRight:16 }
+  },
+    h("div", { style:{ background:"var(--bg-surface)", borderRadius:"20px", width:"100%", maxWidth:540, padding:"24px 20px 32px", boxShadow:"0 8px 40px rgba(0,0,0,0.12)", animation:"slideUp 0.2s ease", transform:saving?"translateY(-20px)":undefined, opacity:saving?0:1, transition:saving?"all 0.3s ease":undefined, maxHeight:"85vh", overflowY:"auto" } },
+      h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 } },
+        h("div", { style:{ fontWeight:700, fontSize:16, color:"var(--text-primary)" } }, "新しいカード"),
+        h("button", { onClick:onClose, style:{ background:"none", border:"none", fontSize:24, cursor:"pointer", color:"var(--text-tertiary)", padding:0, lineHeight:1 } }, "×")
+      ),
+      
+      h("input", { ref:titleRef, value:title, onChange:e=>setTitle(e.target.value), onKeyDown:e=>e.key==="Enter"&&handleSave(), placeholder:"タイトル（必須）", style:{ width:"100%", border:"none", borderBottom:"2px solid var(--border-input)", background:"transparent", fontSize:20, fontWeight:700, padding:"4px 0 8px", outline:"none", color:"var(--text-primary)", marginBottom:16 } }),
+      
+      image 
+        ? h("div", { style:{ position:"relative", marginBottom:16 } },
+            h("img", { src:image, style:{ width:"100%", maxHeight:200, objectFit:"cover", borderRadius:10, border:"1px solid var(--border-card)" } }),
+            h("button", { onClick:()=>setImage(null), style:{ position:"absolute", top:8, right:8, background:"rgba(0,0,0,0.6)", color:"white", border:"none", borderRadius:"50%", width:26, height:26, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" } }, "×")
+          )
+        : h("div", null, 
+            h("input", { type:"file", accept:"image/*", ref:fileInputRef, style:{ display:"none" }, onChange:e=>processImage(e.target.files[0], setImage) }),
+            h("button", { onClick:()=>fileInputRef.current.click(), className:"file-upload-btn", style:{ gap:6 } }, h(IconImage, {size:16}), "画像を追加")
+          ),
+
+      h("textarea", { value:memo, onChange:e=>setMemo(e.target.value), placeholder:"メモ（任意）", rows:3, style:{ width:"100%", border:"1.5px solid var(--border-input)", borderRadius:10, background:"var(--bg-card)", fontSize:14, padding:"10px 12px", outline:"none", color:"var(--text-primary)", resize:"none", marginBottom:14, display:"block" } }),
+      
+      h("div", { style:{ display:"flex", flexWrap:"wrap", gap:6, alignItems:"center", border:"1.5px solid var(--border-input)", borderRadius:10, background:"var(--bg-card)", padding:"8px 10px", marginBottom:20, position:"relative" } },
+        tags.map(t => h(Tag, { key:t, label:t, onRemove:()=>setTags(tags.filter(x=>x!==t)) })),
+        h("input", { value:tagInput, onChange:e=>setTagInput(e.target.value), onKeyDown:handleTagKey, placeholder:tags.length===0?"タグを追加 (Space/Enter)":"", style:{ border:"none", outline:"none", fontSize:13, flex:1, minWidth:100, background:"transparent", color:"var(--text-primary)" } }),
+        tagInput.trim() && h("button", { onClick:()=>addTag(tagInput), style:{ background:"var(--border-main)", color:"var(--text-primary)", border:"none", borderRadius:6, padding:"5px 12px", fontSize:12, fontWeight:700, cursor:"pointer", flexShrink:0 } }, "追加"),
+        suggestions.length > 0 && h("div", { style:{ position:"absolute", top:"100%", left:0, right:0, background:"var(--bg-surface)", border:"1.5px solid var(--border-input)", borderRadius:10, boxShadow:"0 4px 16px rgba(0,0,0,0.1)", zIndex:10, marginTop:4 } },
+          suggestions.map(s => h("div", { key:s, onClick:()=>addTag(s), style:{ padding:"8px 14px", cursor:"pointer", fontSize:13, color:"var(--text-primary)" }, onMouseEnter:e=>e.currentTarget.style.background="var(--bg-main)", onMouseLeave:e=>e.currentTarget.style.background="" }, "#" + s))
+        )
+      ),
+      h("button", { onClick:handleSave, disabled:!title.trim(), style:{ width:"100%", padding:"14px", borderRadius:12, border:"none", background:title.trim()?"var(--btn-primary-bg)":"var(--btn-disabled-bg)", color:title.trim()?"var(--btn-primary-text)":"var(--text-tertiary)", fontWeight:700, fontSize:16, cursor:title.trim()?"pointer":"not-allowed", transition:"background 0.2s" } }, "保存する")
+    )
+  );
+}
+
+function DetailModal({ card, onClose, onUpdate, onDelete, onToggleFav }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(card.title);
+  const [memo, setMemo] = useState(card.memo);
+  const [tags, setTags] = useState([...card.tags]);
+  const [image, setImage] = useState(card.image || null);
+  const [tagInput, setTagInput] = useState("");
+  const fileInputRef = useRef();
+
+  function handleSave() {
+    const finalTags = [...tags];
+    const cleanTag = tagInput.replace(/^#/, "").trim();
+    if (cleanTag && !finalTags.includes(cleanTag)) {
+      finalTags.push(cleanTag);
+    }
+    
+    onUpdate({ ...card, title:title.trim(), memo:memo.trim(), tags: finalTags, image, updatedAt:new Date() });
+    setEditing(false);
+  }
+
+  function addTag(t) {
+    const clean = t.replace(/^#/,"").trim();
+    if (clean && !tags.includes(clean)) setTags(prev => [...prev, clean]);
+    setTagInput("");
+  }
+
+  return h("div", {
+    onClick: e => e.target === e.currentTarget && onClose(),
+    style:{ position:"fixed", inset:0, background:"var(--modal-overlay)", display:"flex", alignItems:"flex-start", justifyContent:"center", zIndex:100, backdropFilter:"blur(3px)", paddingTop:"8vh", paddingLeft:16, paddingRight:16 }
+  },
+    h("div", { style:{ background:"var(--bg-surface)", borderRadius:20, width:"100%", maxWidth:480, padding:"24px 22px", boxShadow:"0 8px 40px rgba(0,0,0,0.14)", animation:"slideUp 0.2s ease", maxHeight:"85vh", overflowY:"auto", display:"flex", flexDirection:"column" } },
+      
+      image && !editing && h("div", { style:{ margin:"-24px -22px 16px", background:"#000", borderRadius:"20px 20px 0 0", overflow:"hidden", flexShrink:0 } },
+        h("img", { src:image, style:{ width:"100%", maxHeight:250, objectFit:"contain", display:"block" } })
+      ),
+
+      h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:16, flexShrink:0 } },
+        editing
+          ? h("input", { value:title, onChange:e=>setTitle(e.target.value), style:{ flex:1, border:"none", borderBottom:"2px solid var(--text-primary)", background:"transparent", fontSize:20, fontWeight:700, outline:"none", color:"var(--text-primary)" } })
+          : h("div", { style:{ fontSize:20, fontWeight:700, color:"var(--text-primary)", flex:1, wordBreak: "break-all", lineHeight:1.3 } }, title),
+        h("div", { style:{ display:"flex", gap:8, marginLeft:12, flexShrink:0 } },
+          !editing && h("button", { onClick:()=>setEditing(true), style:{ background:"var(--btn-default-bg)", border:"none", borderRadius:8, padding:"8px", cursor:"pointer", color:"var(--text-secondary)", display:"flex", alignItems:"center", justifyContent:"center" } }, h(IconPencil, {size:16})),
+          h("button", { onClick:onClose, style:{ background:"none", border:"none", fontSize:24, cursor:"pointer", color:"var(--text-tertiary)", padding:0, lineHeight:1 } }, "×")
+        )
+      ),
+      
+      editing && h("div", { style:{ marginBottom:16, flexShrink:0 } },
+        image 
+          ? h("div", { style:{ position:"relative" } },
+              h("img", { src:image, style:{ width:"100%", maxHeight:200, objectFit:"cover", borderRadius:10, border:"1px solid var(--border-card)" } }),
+              h("button", { onClick:()=>setImage(null), style:{ position:"absolute", top:8, right:8, background:"rgba(0,0,0,0.6)", color:"white", border:"none", borderRadius:"50%", width:26, height:26, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" } }, "×")
+            )
+          : h("div", null, 
+              h("input", { type:"file", accept:"image/*", ref:fileInputRef, style:{ display:"none" }, onChange:e=>processImage(e.target.files[0], setImage) }),
+              h("button", { onClick:()=>fileInputRef.current.click(), className:"file-upload-btn", style:{ margin:0, gap:6 } }, h(IconImage, {size:16}), "画像を追加/変更")
+            )
+      ),
+
+      h("div", { style:{ flex:1 } },
+        editing
+          ? h("textarea", { value:memo, onChange:e=>setMemo(e.target.value), rows:4, placeholder:"メモ（任意）", style:{ width:"100%", border:"1.5px solid var(--border-input)", borderRadius:10, background:"var(--bg-card)", fontSize:14, padding:"10px 12px", outline:"none", color:"var(--text-primary)", resize:"none", marginBottom:12, display:"block" } })
+          : memo
+            ? h("div", { style:{ fontSize:14, color:"var(--text-secondary)", lineHeight:1.7, marginBottom:16, whiteSpace:"pre-wrap" } }, memo)
+            : h("div", { style:{ fontSize:13, color:"var(--text-tertiary)", marginBottom:16, fontStyle:"italic" } }, "メモなし"),
+            
+        h("div", { style:{ marginBottom:16 } },
+          h("div", { style:{ display:"flex", flexWrap:"wrap", gap:6, alignItems:"center" } },
+            tags.map(t => h(Tag, { key:t, label:t, onRemove:editing?()=>setTags(tags.filter(x=>x!==t)):undefined })),
+            editing && h("div", { style:{ display:"flex", flex:1, minWidth:140, gap:6, alignItems:"center", borderBottom:"1.5px solid var(--border-input)", paddingBottom:4 } },
+              h("input", { value:tagInput, onChange:e=>setTagInput(e.target.value),
+                onKeyDown:e=>{
+                  if (e.nativeEvent.isComposing) return;
+                  if ((e.key==="Enter"||e.key===" "||e.key==="　")&&tagInput.trim()){e.preventDefault();addTag(tagInput);}
+                  if (e.key==="Backspace"&&!tagInput&&tags.length) setTags(prev=>prev.slice(0,-1));
+                },
+                placeholder:"タグを追加", style:{ border:"none", outline:"none", fontSize:13, flex:1, background:"transparent", color:"var(--text-primary)" }
+              }),
+              tagInput.trim() && h("button", { onClick:()=>addTag(tagInput), style:{ background:"var(--border-main)", color:"var(--text-primary)", border:"none", borderRadius:6, padding:"4px 10px", fontSize:12, fontWeight:700, cursor:"pointer" } }, "追加")
+            )
+          )
+        ),
+        h("div", { style:{ fontSize:11, color:"var(--text-tertiary)", marginBottom:16 } },
+          "作成: " + fmtDatetime(card.createdAt),
+          card.updatedAt.getTime() !== card.createdAt.getTime() && (" · 更新: " + fmtDatetime(card.updatedAt))
+        )
+      ),
+      
+      editing
+        ? h("div", { style:{ display:"flex", gap:8, flexShrink:0 } },
+            h("button", { onClick:handleSave, style:{ flex:1, padding:"12px", borderRadius:10, border:"none", background:"var(--btn-primary-bg)", color:"var(--btn-primary-text)", fontWeight:700, cursor:"pointer", fontSize:14 } }, "保存"),
+            h("button", { onClick:()=>{ setTitle(card.title); setMemo(card.memo); setTags([...card.tags]); setImage(card.image||null); setEditing(false); }, style:{ padding:"12px 16px", borderRadius:10, border:"1.5px solid var(--border-input)", background:"var(--bg-card)", color:"var(--text-primary)", cursor:"pointer", fontSize:14 } }, "キャンセル")
+          )
+        : h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop: 8, flexShrink:0 } },
+            h("button", { onClick:()=>{ if(window.confirm("このカードを削除しますか？")) onDelete(card.id); }, style:{ background:"var(--del-bg)", color:"var(--del-text)", border:"1.5px solid var(--del-border)", borderRadius:8, padding:"8px 12px", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" } }, h(IconTrash, {size:16})),
+            h("button", { onClick:()=>onToggleFav(card.id), style:{ background:"none", border:"none", cursor:"pointer", padding:0, lineHeight:1, display:"flex", color:card.favorite?"var(--fav-text)":"var(--text-tertiary)" } }, h(IconStar, {filled:card.favorite, size:24}))
+          )
+    )
+  );
+}
+
+function App() {
+  const [cards, setCards] = useState(() => {
+    const saved = localStorage.getItem("idea_stock_cards");
+    if (saved) {
+      try {
+        return JSON.parse(saved).map(c => ({ ...c, createdAt: new Date(c.createdAt), updatedAt: new Date(c.updatedAt) }));
+      } catch(e) { return SAMPLE_CARDS; }
+    }
+    return SAMPLE_CARDS;
+  });
+
+  const [theme, setTheme] = useState(() => localStorage.getItem("word_book_theme") || "default");
+  
+  const [search, setSearch] = useState("");
+  const [activeTag, setActiveTag] = useState(null);
+  const [showFav, setShowFav] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedCard = useMemo(() => selectedId ? cards.find(c => c.id === selectedId) : null, [selectedId, cards]);
+
+  const [viewMode, setViewMode] = useState("grid");
+  const [tab, setTab] = useState("home");
+
+  useEffect(() => { localStorage.setItem("idea_stock_cards", JSON.stringify(cards)); }, [cards]);
+  useEffect(() => { 
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("word_book_theme", theme);
+  }, [theme]);
+
+  const allTags = useMemo(() => {
+    const set = new Set();
+    cards.forEach(c => c.tags.forEach(t => set.add(t)));
+    return [...set].sort();
+  }, [cards]);
+
+  const tagCounts = useMemo(() => {
+    const m = {};
+    cards.forEach(c => c.tags.forEach(t => { m[t] = (m[t]||0)+1; }));
+    return m;
+  }, [cards]);
+
+  const filtered = useMemo(() => {
+    let r = cards;
+    if (showFav) r = r.filter(c => c.favorite);
+    if (activeTag) r = r.filter(c => c.tags.includes(activeTag));
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      r = r.filter(c => c.title.toLowerCase().includes(q) || c.memo.toLowerCase().includes(q) || c.tags.some(t => t.toLowerCase().includes(q)));
+    }
+    return r.sort((a,b) => b.createdAt - a.createdAt);
+  }, [cards, search, activeTag, showFav]);
+
+  function handleSave({ title, memo, tags, image }) {
+    const now = new Date();
+    setCards(prev => [{ id:String(Date.now()), title, memo, tags, image, favorite:false, createdAt:now, updatedAt:now }, ...prev]);
+  }
+  function handleUpdate(updated) { 
+    setCards(prev => prev.map(c => c.id===updated.id?updated:c)); 
+  }
+  function handleDelete(id) { 
+    setCards(prev => prev.filter(c => c.id!==id)); 
+    setSelectedId(null); 
+  }
+  function handleToggleFav(id) { 
+    setCards(prev => prev.map(c => c.id===id?{...c, favorite:!c.favorite}:c)); 
+  }
+
+  const headerTitle = showFav 
+    ? h("div", {style:{display:"flex", alignItems:"center", gap:6}}, h(IconStar, {filled:true, size:20}), "お気に入り") 
+    : activeTag 
+      ? "#" + activeTag 
+      : tab==="tags" 
+        ? h("div", {style:{display:"flex", alignItems:"center", gap:6}}, h(IconTag, {size:20}), "タグ一覧") 
+        : "WORD BOOK";
+  const favCount = cards.filter(c=>c.favorite).length;
+
+  return h("div", { style:{ minHeight:"100vh", background:"var(--bg-main)", display:"flex", flexDirection:"column", maxWidth:600, margin:"0 auto", position:"relative", paddingBottom: "20px" } },
+
+    // Header Area
+    h("div", { style:{ background:"var(--bg-surface)", borderBottom:"1px solid var(--border-main)", padding:"12px 16px 10px", position:"sticky", top:0, zIndex:50 } },
+      h("div", { style:{ display:"flex", gap:4, marginBottom:16, alignItems:"center" } },
+        h("button", { className: `top-nav-btn ${tab==="home"?"active":""}`, onClick:()=>setTab("home") }, h(IconHome, {size:16}), "ホーム"),
+        h("button", { className: `top-nav-btn ${tab==="tags"?"active":""}`, onClick:()=>setTab("tags") }, h(IconTag, {size:16}), "タグ"),
+        h("div", { style:{ flex:1 } }),
+        h("button", { onClick:()=>setShowAdd(true), style:{ background:"var(--btn-primary-bg)", color:"var(--btn-primary-text)", border:"none", borderRadius:99, padding:"8px 16px", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,0.15)" } }, "＋ 追加")
+      ),
+      h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 } },
+        h("div", { style:{ fontWeight:800, fontSize:18, color:"var(--text-primary)", letterSpacing:-0.3 } }, headerTitle),
+        h("div", { style:{ display:"flex", gap:8, alignItems:"center" } },
+          h("button", { onClick:()=>{ setShowFav(f=>!f); setActiveTag(null); }, style:{ background:showFav?"var(--fav-bg)":"var(--btn-default-bg)", border:"none", borderRadius:8, padding:"5px 10px", fontSize:13, cursor:"pointer", color:showFav?"var(--fav-text)":"var(--text-secondary)", display:"flex", alignItems:"center", gap:4 } }, h(IconStar, {filled:true, size:14}), favCount),
+          h("button", { onClick:()=>setViewMode(v=>v==="grid"?"list":"grid"), style:{ background:"var(--btn-default-bg)", color:"var(--text-primary)", border:"none", borderRadius:8, padding:"5px 10px", fontSize:14, cursor:"pointer" } }, viewMode==="grid"?"☰":"⊞"),
+          h("button", { onClick:()=>setShowSettings(true), style:{ background:"none", border:"none", cursor:"pointer", color:"var(--text-secondary)", padding:0, display:"flex", marginLeft: 4 } }, h(IconSettings, {size:20}))
+        )
+      ),
+      tab === "home" && h("div", { style:{ position:"relative" } },
+        h("input", { value:search, onChange:e=>setSearch(e.target.value), placeholder:"検索...", style:{ width:"100%", border:"1.5px solid var(--border-input)", borderRadius:10, padding:"9px 12px 9px 34px", fontSize:14, outline:"none", background:"var(--bg-card)", color:"var(--text-primary)" } }),
+        h("span", { style:{ position:"absolute", left:10, top:"50%", transform:"translateY(-50%)", color:"var(--text-tertiary)", pointerEvents:"none", display:"flex", alignItems:"center" } }, h(IconSearch, {size:16})),
+        search && h("button", { onClick:()=>setSearch(""), style:{ position:"absolute", right:10, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--text-tertiary)", fontSize:16 } }, "×")
+      )
+    ),
+
+    tab === "home" && allTags.length > 0 && h("div", { className:"tag-filter-bar", style:{ display:"flex", gap:6, overflowX:"auto", padding:"10px 16px" } },
+      h("button", { onClick:()=>{ setActiveTag(null); setShowFav(false); }, style:{ background:!activeTag&&!showFav?"var(--btn-primary-bg)":"var(--bg-card)", color:!activeTag&&!showFav?"var(--btn-primary-text)":"var(--text-secondary)", border:"1.5px solid var(--border-input)", borderRadius:99, padding:"4px 12px", fontSize:12, fontWeight:600, cursor:"pointer", whiteSpace:"nowrap" } }, "すべて"),
+      allTags.map(t => h("button", { key:t, onClick:()=>{ setActiveTag(activeTag===t?null:t); setShowFav(false); }, style:{ background:activeTag===t?"var(--btn-primary-bg)":"var(--bg-card)", color:activeTag===t?"var(--btn-primary-text)":"var(--text-secondary)", border:"1.5px solid var(--border-input)", borderRadius:99, padding:"4px 12px", fontSize:12, fontWeight:600, cursor:"pointer", whiteSpace:"nowrap" } }, "#" + t + " " + tagCounts[t]))
+    ),
+
+    h("div", { style:{ flex:1, padding:"12px 14px" } },
+      tab === "home" && h("div", null,
+        (search||activeTag||showFav) && h("div", { style:{ fontSize:12, color:"var(--text-tertiary)", marginBottom:10 } }, filtered.length + " 件"),
+        h(CardGrid, { cards:filtered, onSelect:setSelectedId, onToggleFav:handleToggleFav, viewMode })
+      ),
+      tab === "tags" && h("div", null,
+        h("div", { style:{ fontSize:12, color:"var(--text-tertiary)", marginBottom:12 } }, allTags.length + " タグ"),
+        h("div", { style:{ display:"flex", flexDirection:"column", gap:4 } },
+          allTags.map(t => {
+            const c = getTagColor(t);
+            return h("button", { key:t, onClick:()=>{ setTab("home"); setActiveTag(t); }, style:{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--bg-card)", border:"1.5px solid var(--border-card)", borderRadius:10, padding:"12px 14px", cursor:"pointer", textAlign:"left" } },
+              h("span", { style:{ background:c.bg, color:c.text, borderRadius:99, padding:"3px 10px", fontSize:13, fontWeight:600 } }, "#" + t),
+              h("span", { style:{ fontSize:13, color:"var(--text-tertiary)" } }, tagCounts[t] + " 件")
+            );
+          })
+        )
+      )
+    ),
+
+    showAdd && h(AddModal, { onClose:()=>setShowAdd(false), onSave:data=>{ handleSave(data); setShowAdd(false); }, allTags }),
+    showSettings && h(SettingsModal, { onClose:()=>setShowSettings(false), cards, setCards, theme, setTheme }),
+    selectedCard && h(DetailModal, { key: selectedCard.id, card:selectedCard, onClose:()=>setSelectedId(null), onUpdate:handleUpdate, onDelete:handleDelete, onToggleFav:handleToggleFav })
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App, null));
+</script>
+</body>
+</html>
